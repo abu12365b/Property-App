@@ -10,7 +10,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
   const id = Number(context.params?.id);
   if (!Number.isInteger(id) || id < 1 || id > 2147483647) return { notFound: true as const };
   const row = await prisma.payment.findUnique({
-    where: { id }, include: { tenant: { select: { id: true, name: true } } }
+    where: { id }, include: { allocation: { select: { period: true } }, tenant: { select: { id: true, name: true } } }
   });
   if (!row) return { notFound: true as const };
   return { props: { ...row, date: row.date.toISOString() } };
@@ -21,6 +21,7 @@ export default function RecordDetails(r: InferGetServerSidePropsType<typeof getS
     <Facts items={[
       ["Tenant", <Link key="related" href={"/tenants/" + r.tenant.id}>{r.tenant.name}</Link>],
       ["Date", date(r.date)],
+      ["Rent month", r.allocation?.period ?? r.date.slice(0, 7)],
       ["Method", r.method || "Unspecified"],
       ["Amount", money(r.amount)]
     ]} />

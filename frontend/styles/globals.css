@@ -111,3 +111,28 @@ a { text-decoration: none; }
   .facts dd { font-size: 17px; }
   .record-tools input { max-width: none; }
 }
+
+.portfolio .table-panel, .unit-list { padding: 24px; margin: 24px 0; font-size: 14px; }
+.portfolio h3 { font-weight: 600; font-size: 16px; margin: 24px 0 10px; }
+.portfolio .record-tools { padding: 0; border: none; max-width: 100%; }
+.portfolio .record-tools input, .entry input, .entry select { padding: 10px; border: 1px solid #cfdbd7; border-radius: 7px; background: white; max-width: 100%; }
+.portfolio .table-panel > p { color: #50645e; margin-bottom: 16px; }
+.portfolio .late, .entry [role=alert] { color: #993815; }
+.portfolio summary, .entry summary { cursor: pointer; color: #205b50; font-weight: 600; }
+.entry { margin: 10px 0; }
+.entry form { display: grid; gap: 10px; margin-top: 12px; text-align: left; max-width: 230px; }
+.entry label, .entry input, .entry select { display: block; width: 100%; min-width: 0; }
+.cash-chart { display: flex; gap: 4px; text-align: center; font-size: 12px; }
+.cash-chart a { flex: 1; }
+.cash-chart a:hover { background: #edf6ef; }
+.cash-chart span { height: 150px; display: flex; gap: 2px; justify-content: center; align-items: end; border-bottom: 1px solid #b5c9bf; }
+.cash-chart i { width: 36%; background: #286553; border-radius: 3px 3px 0 0; }
+.cash-chart i + i { background: #cd7952; }
+.chart-key { margin: 12px 0; color: #286553; }
+.chart-key span { color: #984825; margin-left: 10px; }
+@media(max-width: 950px) {
+  .portfolio .table-panel { padding: 12px; overflow-x: auto; }
+  .portfolio .profile-grid { grid-template-columns: minmax(0,1fr); }
+  .portfolio .profile-grid section { padding: 14px; }
+  .cash-chart { gap: 2px; }
+}

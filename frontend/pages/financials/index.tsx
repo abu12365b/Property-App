@@ -16,7 +16,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
 }
 
 export default function Financials({ rows }: InferGetServerSidePropsType<typeof getServerSideProps>) {
-  return <Directory title="Financials" rows={rows}
+  return <Directory title="Financials" action={<Link className="button-primary" href="/signin#analytics">View cash flow</Link>} rows={rows}
     placeholder="Search property, category or record"
     search={r => [r.id, r.property.name, r.category, r.amount].join(" ")}
     filter={["frequencies", r => r.recurring ? "Recurring" : "One-time"]}

@@ -1,3 +1,5 @@
+import Entry from "@/components/Entry";
+import { day, inventory } from "@/lib/portfolio";
 import Link from "next/link";
 import type { GetServerSidePropsContext, InferGetServerSidePropsType } from "next";
 import { pageGuard } from "@/lib/access";
@@ -11,13 +13,15 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
   if (!Number.isInteger(id) || id < 1 || id > 2147483647) return { notFound: true as const };
   const row = await prisma.property.findUnique({
     where: { id },
-    include: { tenants: {
-      select: { id: true, name: true, unit_number: true, status: true },
+    include: { units: true, tenants: {
+      select: { id: true, name: true, unit_number: true, lease_start: true, lease_end: true, status: true },
       orderBy: { unit_number: "asc" }
     } }
   });
   if (!row) return { notFound: true as const };
-  return { props: { ...row, created_at: row.created_at.toISOString(), updated_at: row.updated_at.toISOString() } };
+  return { props: { ...row, inventory: inventory(row, day(new Date())),
+    tenants: row.tenants.map(({ id, name, unit_number, status }) => ({ id, name, unit_number, status })),
+    created_at: row.created_at.toISOString(), updated_at: row.updated_at.toISOString() } };
 }
 
 export default function Property(p: InferGetServerSidePropsType<typeof getServerSideProps>) {
@@ -25,6 +29,20 @@ export default function Property(p: InferGetServerSidePropsType<typeof getServer
     subtitle={[p.address, p.city, p.postal_code, p.country].filter(Boolean).join(", ")}>
     <Facts items={[["Monthly rent", money(p.monthly_rent)], ["Units", p.total_units],
       ["Property type", label(p.type)], ["Status", label(p.status)]]} />
+    <section className="table-panel unit-list">
+      <h2>Units ? {p.inventory.used.length} occupied of {p.total_units}</h2>
+      {p.inventory.numbers.map(number => <div className="record-line" key={number}>
+        <strong>Unit {number}</strong>
+        {p.inventory.used.includes(number) ? "Occupied" :
+          <Link href={{ pathname: "/tenants/add", query: { property: p.id, unit: number } }}>Vacant ? Assign tenant &rarr;</Link>}
+      </div>)}
+      {p.total_units > p.inventory.numbers.length && <>
+        <p>{p.total_units - p.inventory.numbers.length} unnamed vacant units</p>
+        <Entry kind="unit" id={p.id} />
+      </>}
+      {p.inventory.numbers.length > p.total_units && <p role="alert">Check unit labels and property capacity.</p>}
+      <Link href={"/signin?property=" + p.id + "#rent"}>View rent and cash flow &rarr;</Link>
+    </section>
     <div className="profile-grid">
       <section><h2>Tenants</h2>
         {p.tenants.map(t => <Link className="record-line" key={t.id} href={"/tenants/" + t.id}>

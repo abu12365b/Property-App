@@ -9,6 +9,7 @@ datasource db {
 }
 
 model Property {
+  units RentalUnit[]
   id           Int         @id @default(autoincrement())
   name         String
   address      String
@@ -55,6 +56,7 @@ model Expense {
 }
 
 model Payment {
+  allocation RentAllocation?
   id        Int      @id @default(autoincrement())
   tenant_id Int
   amount    Float
@@ -70,4 +72,18 @@ model Financial {
   amount      Float
   recurring   Boolean
   property    Property @relation(fields: [property_id], references: [id])
+}
+
+model RentalUnit {
+  property_id Int
+  number String
+  property Property @relation(fields: [property_id], references: [id])
+  @@id([property_id, number])
+}
+
+model RentAllocation {
+  payment_id Int @id
+  period String
+  request_id String @unique
+  payment Payment @relation(fields: [payment_id], references: [id], onDelete: Cascade)
 }

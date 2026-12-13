@@ -24,7 +24,7 @@ const AddTenantPage = () => {
   const [properties, setProperties] = useState<PropertyOption[]>([]); // Explicitly define the type
   const [formData, setFormData] = useState({
     property_id: (Number(router.query.property) || "") as number | "", // Allow property_id to be a number or an empty string
-    unit_number: "",
+    unit_number: typeof router.query.unit === "string" ? router.query.unit : "",
     name: "",
     email: "",
     phone: "",

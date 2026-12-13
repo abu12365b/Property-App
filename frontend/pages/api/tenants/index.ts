@@ -1,3 +1,4 @@
+import { unitKey, day, inventory, occupied } from "@/lib/portfolio";
 import { apiGuard } from "@/lib/access";
 import { NextApiRequest, NextApiResponse } from "next";
 import prisma from "../../../lib/prisma";
@@ -49,11 +50,34 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     try {
-      // Create the tenant in the database
-      const newTenant = await prisma.tenant.create({
+
+      const number = typeof data.unit_number === "string" ? unitKey(data.unit_number) : "";
+      const lease = { status: data.status, lease_start: new Date(data.lease_start),
+        lease_end: data.lease_end ? new Date(data.lease_end) : null, unit_number: number };
+      if (!number || number.length > 64 || !Number.isFinite(+lease.lease_start) ||
+          (lease.lease_end && (!Number.isFinite(+lease.lease_end) || lease.lease_end < lease.lease_start))) {
+        return res.status(400).json({ error: "Check the unit number and lease dates." });
+      }
+      const newTenant = await prisma.$transaction(async tx => {
+        const property = await tx.property.findUnique({ where: { id: propertyId },
+          select: { total_units: true, units: true, tenants: { select: {
+            unit_number: true, lease_start: true, lease_end: true, status: true
+          } } }
+        });
+        if (!property) return null;
+        const today = day(new Date());
+        const units = inventory(property, today);
+        if (!units.numbers.includes(number) && units.numbers.length >= property.total_units) return null;
+        if (occupied(lease, today) || !units.numbers.includes(number)) {
+          await tx.rentalUnit.upsert({
+            where: { property_id_number: { property_id: propertyId, number } },
+            create: { property_id: propertyId, number }, update: {}
+          });
+        }
+        return tx.tenant.create({
         data: {
           property_id: Number(data.property_id), // Ensure property_id is a number
-          unit_number: data.unit_number,
+          unit_number: number,
           name: data.name,
           email: data.email || null,
           phone: data.phone || null,
@@ -62,9 +86,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           lease_end: data.lease_end ? new Date(data.lease_end) : null,
           status: data.status,
         },
-      });
-
-      res.status(201).json(newTenant);
+        });
+      }, { isolationLevel: "Serializable" });
+      if (!newTenant) return res.status(409).json({ error: "Check the property and available units." });
+      res.status(201).json({ id: newTenant.id });
     } catch {
       res.status(500).json({ error: "Failed to create tenant" });
     }

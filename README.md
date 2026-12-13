@@ -1,5 +1,14 @@
 # Property Management App
 
+## Password recovery
+
+In Supabase Authentication → URL Configuration, add the exact production
+URL ending in `/reset-password` to Redirect URLs. For local testing add
+`http://localhost:3000/reset-password`. The recovery email template must
+link to `{{ .ConfirmationURL }}`. Open the latest email in the browser
+that requested the reset. The reset page uses PKCE and keeps its session
+in memory, so refreshing the page requires a new email.
+
 ## Portfolio access
 
 Run the app commands from `frontend/`. Set `PORTFOLIO_MANAGER_IDS` in

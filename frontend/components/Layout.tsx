@@ -4,7 +4,7 @@ import Navbar from "./Navbar";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { pathname } = useRouter();
-  const authPage = pathname === "/" || pathname === "/signup";
+  const authPage = ["/", "/signup", "/reset-password"].includes(pathname);
   return <>
     <Head><title>Property Manager</title><meta name="description" content="Manage rental properties, tenants, payments, and expenses in one place." /></Head>
     <a href="#main-content" className="skip-link">Skip to content</a>

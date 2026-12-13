@@ -1,66 +1,29 @@
+import Link from "next/link";
+import type { GetServerSidePropsContext, InferGetServerSidePropsType } from "next";
 import { pageGuard } from "@/lib/access";
 import prisma from "@/lib/prisma";
-import Link from "next/link";
-import { useRouter } from "next/router";
+import { money, Profile, Facts } from "@/components/Records";
 
-
-// This is what a financial record looks like (all details)
-interface Financial {
-  id: number;
-  property_id: number;
-  category: string;
-  amount: number;
-  recurring: boolean;
-}
-
-const FinancialDetailsPage: React.FC<{ financial: Financial | null }> = ({ financial }) => {
-  const router = useRouter();
-
-  if (router.isFallback) return <div>Loading...</div>;
-  if (!financial) return <div className="p-8">Financial record not found.</div>;
-
-  // Show all financial details in a simple table
-  return (
-    <div className="flex flex-col items-center min-h-screen bg-gray-50">
-      <div className="w-full max-w-xl mt-8">
-        <Link href="/financials" className="text-blue-500 underline mb-4 block">&larr; Back to Financials</Link>
-        <div className="bg-white shadow-lg rounded-lg p-8">
-          <h1 className="text-2xl font-bold mb-6 text-gray-800">{financial.category}</h1>
-          <table className="min-w-full border-collapse border border-gray-200">
-            <tbody>
-              <tr><td className="font-bold p-2">Amount</td><td className="p-2">${financial.amount}</td></tr>
-              <tr><td className="font-bold p-2">Recurring</td><td className="p-2">{financial.recurring ? "Yes" : "No"}</td></tr>
-              <tr><td className="font-bold p-2">Property ID</td><td className="p-2">{financial.property_id}</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default FinancialDetailsPage;
-
-// This part gets the financial details from the database before the page loads
-export async function getServerSideProps(context: import("next").GetServerSidePropsContext) {
+export async function getServerSideProps(context: GetServerSidePropsContext) {
   const denied = await pageGuard(context);
   if (denied) return denied;
-  const { id } = context.params as { id: string }; // Explicitly type `params`
-
-  const financial = await prisma.financial.findUnique({
-    where: { id: Number(id) },
-    select: {
-      id: true,
-      property_id: true,
-      category: true,
-      amount: true,
-      recurring: true,
-    },
+  const id = Number(context.params?.id);
+  if (!Number.isInteger(id) || id < 1 || id > 2147483647) return { notFound: true as const };
+  const row = await prisma.financial.findUnique({
+    where: { id }, include: { property: { select: { id: true, name: true } } }
   });
+  if (!row) return { notFound: true as const };
+  return { props: row };
+}
 
-  return {
-    props: {
-      financial: financial ? financial : null,
-    },
-  };
+export default function RecordDetails(r: InferGetServerSidePropsType<typeof getServerSideProps>) {
+  return <Profile section="financials" title={r.category} subtitle={"Financials / Record #" + r.id}>
+    <Facts items={[
+      ["Property", <Link key="related" href={"/properties/" + r.property.id}>{r.property.name}</Link>],
+
+      ["Frequency", r.recurring ? "Recurring" : "One-time"],
+      ["Amount", money(r.amount)]
+    ]} />
+
+  </Profile>;
 }

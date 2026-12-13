@@ -220,7 +220,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
     initialValidatedFields.add('phone');
 
     setValidatedFields(initialValidatedFields);
-  }, [tenant.id]); // Only run when tenant changes
+  }, [tenant]);
 
   // State for form validation and UI
   const [errors, setErrors] = useState<FormErrors>({});

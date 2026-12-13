@@ -2,7 +2,7 @@ import { protectedPage } from "@/lib/access";
 export const getServerSideProps = protectedPage;
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
-import Select, { SingleValue, ActionMeta } from "react-select";
+import Select, { SingleValue } from "react-select";
 
 interface PropertyOption {
   value: number;
@@ -23,7 +23,7 @@ const AddTenantPage = () => {
 
   const [properties, setProperties] = useState<PropertyOption[]>([]); // Explicitly define the type
   const [formData, setFormData] = useState({
-    property_id: "" as number | "", // Allow property_id to be a number or an empty string
+    property_id: (Number(router.query.property) || "") as number | "", // Allow property_id to be a number or an empty string
     unit_number: "",
     name: "",
     email: "",
@@ -55,7 +55,7 @@ const AddTenantPage = () => {
     setFormData({ ...formData, [name]: value });
   };
 
-  const handlePropertyChange = (newValue: SingleValue<PropertyOption>, actionMeta: ActionMeta<PropertyOption>) => {
+  const handlePropertyChange = (newValue: SingleValue<PropertyOption>) => {
     if (newValue) {
       setFormData({ ...formData, property_id: newValue.value }); // Set property_id if a value is selected
     } else {
@@ -98,6 +98,10 @@ const AddTenantPage = () => {
         <h1 className="text-2xl font-bold mb-6">Add Tenant</h1>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <Select
+            instanceId="tenant-property"
+            aria-label="Property"
+            required
+            value={properties.find(option => option.value === formData.property_id) ?? null}
             options={properties}
             onChange={handlePropertyChange} // Updated handler
             placeholder="Select Property"

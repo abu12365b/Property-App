@@ -1,3 +1,4 @@
+import { apiGuard } from "@/lib/access";
 import { NextApiRequest, NextApiResponse } from "next";
 import prisma from "../../../../lib/prisma";
 
@@ -12,6 +13,7 @@ const PROPERTY_STATUSES = {
 } as const;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (!(await apiGuard(req, res))) return;
   const { id } = req.query;
 
   if (req.method === "PATCH") {
@@ -59,11 +61,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         if (isPrismaError(error) && error.code === "P2025") {
           res.status(404).json({ error: "Property not found" });
         } else {
-          console.error("Error updating property status:", error);
           res.status(500).json({ error: "Failed to update property status" });
         }
       } else {
-        console.error("Unknown error:", error);
         res.status(500).json({ error: "An unknown error occurred" });
       }
     }

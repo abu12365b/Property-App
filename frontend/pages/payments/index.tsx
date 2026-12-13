@@ -1,3 +1,4 @@
+import { pageGuard } from "@/lib/access";
 import Link from "next/link";
 import { PrismaClient } from "@prisma/client";
 
@@ -46,7 +47,9 @@ const PaymentsPage: React.FC<{ payments: Payment[] }> = ({ payments }) => (
 export default PaymentsPage;
 
 // This part gets the payments from the database before the page loads
-export async function getServerSideProps() {
+export async function getServerSideProps(context: import("next").GetServerSidePropsContext) {
+  const denied = await pageGuard(context);
+  if (denied) return denied;
   const prisma = new PrismaClient();
 
   // Only get the important columns

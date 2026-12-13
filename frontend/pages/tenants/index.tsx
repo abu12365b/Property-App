@@ -1,3 +1,4 @@
+import { pageGuard } from "@/lib/access";
 import Link from "next/link";
 import { PrismaClient } from "@prisma/client";
 import { useRouter } from "next/router";
@@ -108,6 +109,7 @@ const TenantsPage: React.FC<{ tenants: Tenant[] }> = ({ tenants: initialTenants 
       const response = await fetch(`/api/tenants/${tenantId}/status`, {
         method: 'PATCH',
         headers: {
+          "X-Portfolio-Request": "1",
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -124,11 +126,9 @@ const TenantsPage: React.FC<{ tenants: Tenant[] }> = ({ tenants: initialTenants 
         );
       } else {
         const errorData = await response.json();
-        console.error('Failed to update tenant status:', errorData);
         alert(`Failed to update tenant status: ${errorData.error || 'Please try again.'}`);
       }
-    } catch (error) {
-      console.error('Error updating tenant status:', error);
+    } catch {
       alert('Error updating tenant status. Please try again.');
     }
   };
@@ -150,7 +150,7 @@ const TenantsPage: React.FC<{ tenants: Tenant[] }> = ({ tenants: initialTenants 
         &larr; Back to Home
       </Link>
       <h1 className="text-2xl font-bold mb-4">Tenants</h1>
-      
+
       <div className="flex justify-between items-center mb-4">
         <button
           onClick={handleAddTenant}
@@ -158,7 +158,7 @@ const TenantsPage: React.FC<{ tenants: Tenant[] }> = ({ tenants: initialTenants 
         >
           Add Tenant
         </button>
-        
+
         <div className="flex items-center gap-4">
           <span className="text-sm font-medium">Filter by status:</span>
           <select
@@ -192,7 +192,7 @@ const TenantsPage: React.FC<{ tenants: Tenant[] }> = ({ tenants: initialTenants 
           ))}
         </tbody>
       </table>
-      
+
       {filteredTenants.length === 0 && (
         <div className="text-center py-8 text-gray-500">
           No tenants found with the selected status.
@@ -205,7 +205,9 @@ const TenantsPage: React.FC<{ tenants: Tenant[] }> = ({ tenants: initialTenants 
 export default TenantsPage;
 
 // Updated getServerSideProps function
-export async function getServerSideProps() {
+export async function getServerSideProps(context: import("next").GetServerSidePropsContext) {
+  const denied = await pageGuard(context);
+  if (denied) return denied;
   const prisma = new PrismaClient();
 
   // Fetch tenants with their phone number, status, and related property name

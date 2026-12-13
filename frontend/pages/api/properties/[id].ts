@@ -1,3 +1,4 @@
+import { apiGuard } from "@/lib/access";
 // This API route handles requests for individual properties (identified by ID)
 // It can update existing properties (PUT) or create new properties with a specific ID (POST)
 
@@ -44,17 +45,15 @@ interface PropertyUpdateData {
 
 // Main handler function that decides what to do based on the HTTP method
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (!(await apiGuard(req, res))) return;
   // Extract the property ID from the URL
   // For example, if someone visits /api/properties/123, id will be "123"
   const { id } = req.query;
 
-  console.log(`🏠 Received ${req.method} request for property ID: ${id}`);
-  console.log("📝 Request body:", req.body);
 
   // First, let's validate that the ID is a valid number
   const propertyId = Number(id);
   if (isNaN(propertyId) || propertyId <= 0) {
-    console.error("❌ Invalid property ID received:", id);
     return res.status(400).json({ 
       error: "Invalid property ID. Must be a positive number." 
     });
@@ -82,7 +81,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
 // Function to handle updating an existing property
 async function handleUpdateProperty(req: NextApiRequest, res: NextApiResponse, propertyId: number) {
-  console.log("🔄 Starting property update for ID:", propertyId);
   
   // Get the data from the request body (the new information to save)
   // Use PropertyUpdateData type for partial updates
@@ -90,7 +88,6 @@ async function handleUpdateProperty(req: NextApiRequest, res: NextApiResponse, p
 
   // Check if the request body is empty
   if (!data || Object.keys(data).length === 0) {
-    console.error("❌ No data provided in request body");
     return res.status(400).json({ error: "No data provided for update" });
   }
 
@@ -106,7 +103,6 @@ async function handleUpdateProperty(req: NextApiRequest, res: NextApiResponse, p
     // Type assertion to tell TypeScript we know this field exists
     const value = data[field];
     if (!value && value !== 0) { // Allow 0 as a valid value
-      console.error(`❌ Missing required field: ${field}`);
       return res.status(400).json({ 
         error: `Missing required field: ${field}` 
       });
@@ -122,7 +118,6 @@ async function handleUpdateProperty(req: NextApiRequest, res: NextApiResponse, p
   // Check if someone is trying to update fields that don't exist or aren't allowed
   const invalidFields = Object.keys(data).filter((key) => !allowedFields.includes(key));
   if (invalidFields.length > 0) {
-    console.error(`❌ Invalid fields detected: ${invalidFields.join(", ")}`);
     return res.status(400).json({ 
       error: `Invalid fields: ${invalidFields.join(", ")}` 
     });
@@ -134,7 +129,6 @@ async function handleUpdateProperty(req: NextApiRequest, res: NextApiResponse, p
   }
 
   try {
-    console.log("💾 Attempting to update property in database...");
 
     // Try to update the property in the database
     const updatedProperty = await prisma.property.update({
@@ -142,7 +136,6 @@ async function handleUpdateProperty(req: NextApiRequest, res: NextApiResponse, p
       data,                       // Update it with the new data
     });
 
-    console.log("✅ Property updated successfully:", updatedProperty.name);
     
     // Convert Decimal fields to numbers for JSON response
     const response = {
@@ -153,21 +146,18 @@ async function handleUpdateProperty(req: NextApiRequest, res: NextApiResponse, p
     res.status(200).json(response);
 
   } catch (error: unknown) {
-    console.error("💥 Error during property update:", error);
     handleDatabaseError(error, res, propertyId, "update");
   }
 }
 
 // Function to handle creating a new property with a specific ID
 async function handleCreateProperty(req: NextApiRequest, res: NextApiResponse, propertyId: number) {
-  console.log("🏗️ Creating new property with ID:", propertyId);
   
   // Get the data from the request body
   const data: PropertyData = req.body;
 
   // Check if the request body is empty
   if (!data || Object.keys(data).length === 0) {
-    console.error("❌ No data provided in request body");
     return res.status(400).json({ error: "No data provided for property creation" });
   }
 
@@ -181,7 +171,6 @@ async function handleCreateProperty(req: NextApiRequest, res: NextApiResponse, p
   for (const field of requiredFields) {
     const value = data[field];
     if (!value && value !== 0) { // Allow 0 as a valid value
-      console.error(`❌ Missing required field for creation: ${field}`);
       return res.status(400).json({ 
         error: `Missing required field: ${field}. All required fields: ${requiredFields.join(", ")}` 
       });
@@ -195,19 +184,16 @@ async function handleCreateProperty(req: NextApiRequest, res: NextApiResponse, p
 
   try {
     // First, check if a property with this ID already exists
-    console.log("🔍 Checking if property ID is already taken...");
     const existingProperty = await prisma.property.findUnique({
       where: { id: propertyId }
     });
 
     if (existingProperty) {
-      console.error("❌ Property ID already exists:", propertyId);
       return res.status(409).json({ 
         error: `Property with ID ${propertyId} already exists. Use PUT to update existing properties.` 
       });
     }
 
-    console.log("💾 Creating property in database...");
 
     // Create the new property with the specified ID
     // Note: This requires your database to allow manual ID assignment
@@ -227,7 +213,6 @@ async function handleCreateProperty(req: NextApiRequest, res: NextApiResponse, p
       },
     });
 
-    console.log("✅ Property created successfully:", newProperty.name);
 
     // Convert Decimal fields to numbers for JSON response
     const response = {
@@ -239,7 +224,6 @@ async function handleCreateProperty(req: NextApiRequest, res: NextApiResponse, p
     res.status(201).json(response);
 
   } catch (error: unknown) {
-    console.error("💥 Error during property creation:", error);
     handleDatabaseError(error, res, propertyId, "create");
   }
 }
@@ -305,13 +289,11 @@ function handleDatabaseError(error: unknown, res: NextApiResponse, propertyId: n
   if (isPrismaError(error)) {
     if (error.code === "P2025") {
       // P2025 means "Record not found"
-      console.error("❌ Property not found with ID:", propertyId);
       return res.status(404).json({ 
         error: `Property with ID ${propertyId} not found` 
       });
     } else if (error.code === "P2002") {
       // P2002 means "Unique constraint violation"
-      console.error("❌ Duplicate property data");
       return res.status(409).json({ 
         error: "A property with this information already exists" 
       });

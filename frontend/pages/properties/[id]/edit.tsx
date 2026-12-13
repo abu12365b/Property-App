@@ -1,6 +1,7 @@
+import { pageGuard } from "@/lib/access";
 import { useState } from "react";
 import { useRouter } from "next/router";
-import { GetServerSidePropsContext } from "next";
+
 import prisma from "@/lib/prisma";
 
 // Status options for property management
@@ -69,19 +70,17 @@ const EditPropertyPage: React.FC<{ property: Property }> = ({ property }) => {
         monthly_rent: Number(formData.monthly_rent), // Convert monthly_rent to a number
       };
 
-      console.log("Form data being sent:", dataToSend); // Log the corrected form data
 
       const response = await fetch(`/api/properties/${property.id}`, {
         method: "PUT",
         headers: {
+          "X-Portfolio-Request": "1",
           "Content-Type": "application/json",
         },
         body: JSON.stringify(dataToSend),
       });
 
       const result = await response.json();
-      console.log("API response status:", response.status); // Log the HTTP status code
-      console.log("API response body:", result); // Log the response body
 
       if (!response.ok) {
         setError(result.error || "Failed to update property");
@@ -90,14 +89,13 @@ const EditPropertyPage: React.FC<{ property: Property }> = ({ property }) => {
 
       // Show success message
       setSuccess(true);
-      
+
       // Redirect after a short delay
       setTimeout(() => {
         router.push(`/properties/${property.id}`);
       }, 1000);
 
-    } catch (error) {
-      console.error("Network error:", error);
+    } catch {
       setError("Network error. Please check your connection and try again.");
     } finally {
       setIsSubmitting(false);
@@ -121,7 +119,7 @@ const EditPropertyPage: React.FC<{ property: Property }> = ({ property }) => {
           </a>
         </div>
         <h1 className="text-2xl font-bold mb-6">Edit Property</h1>
-        
+
         {/* Success Message */}
         {success && (
           <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-md">
@@ -283,7 +281,9 @@ const EditPropertyPage: React.FC<{ property: Property }> = ({ property }) => {
 export default EditPropertyPage;
 
 // Fetch the property details for the edit page
-export async function getServerSideProps(context: GetServerSidePropsContext) {
+export async function getServerSideProps(context: import("next").GetServerSidePropsContext) {
+  const denied = await pageGuard(context);
+  if (denied) return denied;
   const { id } = context.params as { id: string }; // Explicitly type `params`
 
   // Fetch the property details from the database

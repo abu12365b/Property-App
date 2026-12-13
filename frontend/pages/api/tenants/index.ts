@@ -1,3 +1,4 @@
+import { apiGuard } from "@/lib/access";
 import { NextApiRequest, NextApiResponse } from "next";
 import prisma from "../../../lib/prisma";
 
@@ -11,6 +12,7 @@ const TENANT_STATUSES = {
 } as const;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (!(await apiGuard(req, res))) return;
   if (req.method === "POST") {
     const data = req.body;
 
@@ -63,8 +65,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
 
       res.status(201).json(newTenant);
-    } catch (error) {
-      console.error("Error creating tenant:", error);
+    } catch {
       res.status(500).json({ error: "Failed to create tenant" });
     }
   } else {

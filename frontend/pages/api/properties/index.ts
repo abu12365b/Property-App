@@ -1,3 +1,4 @@
+import { apiGuard } from "@/lib/access";
 // This API route handles requests for the properties collection (not individual properties)
 // It can create new properties (POST) or get a list of all properties (GET)
 
@@ -20,17 +21,16 @@ interface CreatePropertyData {
 
 // Main handler function that decides what to do based on the HTTP method
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  console.log(`🏠 Received ${req.method} request to /api/properties`);
-  console.log("📝 Request body:", req.body);
+  if (!(await apiGuard(req, res))) return;
 
   if (req.method === "GET") {
     // GET requests are for getting a list of all properties
     await handleGetAllProperties(req, res);
-    
+
   } else if (req.method === "POST") {
     // POST requests are for creating new properties
     await handleCreateProperty(req, res);
-    
+
   } else {
     // If someone tries to use a method we don't support, tell them what we do support
     res.setHeader("Allow", ["GET", "POST"]);
@@ -42,7 +42,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
 // Function to get all properties (your existing logic)
 async function handleGetAllProperties(req: NextApiRequest, res: NextApiResponse) {
-  console.log("📋 Fetching all properties...");
 
   try {
     // Get all properties with more fields for the property list
@@ -58,7 +57,6 @@ async function handleGetAllProperties(req: NextApiRequest, res: NextApiResponse)
       orderBy: { created_at: 'desc' }, // Show newest properties first
     });
 
-    console.log(`✅ Found ${properties.length} properties`);
 
     // Convert Decimal fields to numbers for JSON response
     const response = properties.map(property => ({
@@ -68,8 +66,7 @@ async function handleGetAllProperties(req: NextApiRequest, res: NextApiResponse)
 
     res.status(200).json(response);
 
-  } catch (error) {
-    console.error("💥 Error fetching properties:", error);
+  } catch {
     res.status(500).json({ 
       error: "Failed to fetch properties" 
     });
@@ -78,20 +75,17 @@ async function handleGetAllProperties(req: NextApiRequest, res: NextApiResponse)
 
 // Function to create a new property
 async function handleCreateProperty(req: NextApiRequest, res: NextApiResponse) {
-  console.log("🏗️ Creating new property...");
-  
+
   // Get the data from the request body
   const data: CreatePropertyData = req.body;
 
   // Check if request body exists and has data
   if (!data || typeof data !== 'object') {
-    console.error("❌ No data provided in request body");
     return res.status(400).json({ 
       error: "Request body is required and must be a valid JSON object" 
     });
   }
 
-  console.log("📋 Validating property data...");
 
   // Required fields for creating a new property
   const requiredFields: (keyof CreatePropertyData)[] = [
@@ -102,15 +96,13 @@ async function handleCreateProperty(req: NextApiRequest, res: NextApiResponse) {
   // Check that all required fields are provided
   for (const field of requiredFields) {
     if (data[field] === undefined || data[field] === null) {
-      console.error(`❌ Missing required field: ${field}`);
       return res.status(400).json({ 
         error: `Missing required field: '${field}'. Required fields are: ${requiredFields.join(", ")}` 
       });
     }
-    
+
     // Check for empty strings in string fields
     if (typeof data[field] === 'string' && (data[field] as string).trim() === '') {
-      console.error(`❌ Empty value for required field: ${field}`);
       return res.status(400).json({ 
         error: `Field '${field}' cannot be empty` 
       });
@@ -118,10 +110,9 @@ async function handleCreateProperty(req: NextApiRequest, res: NextApiResponse) {
   }
 
   // Validate specific field types and ranges
-  
+
   // Validate total_units is a positive integer
   if (!Number.isInteger(data.total_units) || data.total_units <= 0) {
-    console.error("❌ Invalid total_units:", data.total_units);
     return res.status(400).json({ 
       error: "total_units must be a positive integer" 
     });
@@ -129,14 +120,12 @@ async function handleCreateProperty(req: NextApiRequest, res: NextApiResponse) {
 
   // Validate monthly_rent is a positive number
   if (typeof data.monthly_rent !== 'number' || data.monthly_rent < 0) {
-    console.error("❌ Invalid monthly_rent:", data.monthly_rent);
     return res.status(400).json({ 
       error: "monthly_rent must be a positive number" 
     });
   }
 
   try {
-    console.log("💾 Creating property in database...");
 
     // Create the new property in the database
     const newProperty = await prisma.property.create({
@@ -154,7 +143,6 @@ async function handleCreateProperty(req: NextApiRequest, res: NextApiResponse) {
       },
     });
 
-    console.log("✅ Property created successfully:", newProperty.id, newProperty.name);
 
     // Convert Decimal fields to numbers for JSON response
     // (Prisma returns Decimal objects which can't be serialized to JSON)
@@ -167,8 +155,7 @@ async function handleCreateProperty(req: NextApiRequest, res: NextApiResponse) {
     res.status(201).json(response);
 
   } catch (error: unknown) {
-    console.error("💥 Error creating property:", error);
-    
+
     // Handle specific database errors
     if (isPrismaError(error)) {
       if (error.code === "P2002") {

@@ -1,7 +1,8 @@
+import { pageGuard } from "@/lib/access";
 import { PrismaClient } from "@prisma/client";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { GetServerSidePropsContext } from "next";
+
 
 // This is what a payment looks like (all details)
 interface Payment {
@@ -42,7 +43,9 @@ const PaymentDetailsPage: React.FC<{ payment: Payment | null }> = ({ payment }) 
 export default PaymentDetailsPage;
 
 // This part gets the payment details from the database before the page loads
-export async function getServerSideProps(context: GetServerSidePropsContext) {
+export async function getServerSideProps(context: import("next").GetServerSidePropsContext) {
+  const denied = await pageGuard(context);
+  if (denied) return denied;
   const { id } = context.params as { id: string }; // Explicitly type `params`
   const prisma = new PrismaClient();
 

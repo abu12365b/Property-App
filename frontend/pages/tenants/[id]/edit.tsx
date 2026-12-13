@@ -1,6 +1,7 @@
+import { pageGuard } from "@/lib/access";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
-import { GetServerSidePropsContext } from "next";
+
 import Link from "next/link";
 import prisma from "@/lib/prisma";
 
@@ -28,14 +29,14 @@ const DatePicker: React.FC<DatePickerProps> = ({
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  
+
   // Format the displayed date for better UX
   const getDisplayValue = () => {
     if (!value) return '';
     try {
       const date = new Date(value + 'T00:00:00'); // Ensure proper parsing
       if (isNaN(date.getTime())) return value;
-      
+
       // Return the original value for the input (YYYY-MM-DD format)
       return value;
     } catch {
@@ -48,7 +49,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
     try {
       const date = new Date(value + 'T00:00:00');
       if (isNaN(date.getTime())) return null;
-      
+
       return date.toLocaleDateString('en-US', {
         weekday: 'short',
         year: 'numeric',
@@ -59,7 +60,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
       return null;
     }
   };
-  
+
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-medium text-green-700 mb-2">
@@ -87,7 +88,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
           } ${isFocused || isHovered ? 'shadow-lg' : 'shadow-sm'}`}
           required={required}
         />
-        
+
         {/* Calendar Icon with enhanced styling */}
         <div className={`absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none transition-colors duration-200 ${
           isFocused ? 'text-green-600' : error ? 'text-red-500' : value ? 'text-green-500' : 'text-gray-400'
@@ -96,7 +97,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
           </svg>
         </div>
-        
+
         {/* Success checkmark for filled dates */}
         {value && !error && (
           <div className="absolute inset-y-0 right-10 pr-2 flex items-center pointer-events-none">
@@ -106,7 +107,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
           </div>
         )}
       </div>
-      
+
       {/* Display formatted date below input when filled */}
       {value && !error && getDisplayDate() && (
         <p className="mt-1 text-sm text-green-600 flex items-center">
@@ -116,7 +117,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
           Selected: {getDisplayDate()}
         </p>
       )}
-      
+
       {error && (
         <p className="mt-2 text-sm text-red-600 flex items-center bg-red-50 px-3 py-2 rounded-md">
           <svg className="w-4 h-4 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
@@ -125,7 +126,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
           {error}
         </p>
       )}
-      
+
       {!error && !value && placeholder && (
         <p className="mt-1 text-sm text-gray-500 italic">
           {placeholder}
@@ -175,7 +176,6 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
   const router = useRouter();
 
   // Debug logging
-  console.log('Tenant data received:', tenant);
 
   // State for form fields (dates handled separately)
   const [formData, setFormData] = useState({
@@ -186,12 +186,8 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
     status: tenant.status,
   });
 
-  console.log('Form data initialized:', formData);
 
-  // Debug: Log whenever formData changes
-  useEffect(() => {
-    console.log('FormData updated:', formData);
-  }, [formData]);
+
 
   // Ensure form data is always synced with tenant data (dates handled separately)
   useEffect(() => {
@@ -202,18 +198,16 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
       monthly_rent: tenant.monthly_rent.toString(),
       status: tenant.status,
     };
-    
-    console.log('Syncing form data with tenant data:', initialData);
+
     setFormData(initialData);
-    
+
     // Initialize date data with proper formatting
     const initialDateData = {
       lease_start: formatDateForInput(tenant.lease_start),
       lease_end: formatDateForInput(tenant.lease_end),
     };
-    console.log('Initializing date data:', initialDateData);
     setDateData(initialDateData);
-    
+
     // Initialize validated fields for existing data
     const initialValidatedFields = new Set<string>();
     if (tenant.name && tenant.name.length >= 2) initialValidatedFields.add('name');
@@ -224,7 +218,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
     // Email and phone are always valid since they're optional
     initialValidatedFields.add('email');
     initialValidatedFields.add('phone');
-    
+
     setValidatedFields(initialValidatedFields);
   }, [tenant.id]); // Only run when tenant changes
 
@@ -234,7 +228,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
   const [isDirty, setIsDirty] = useState(false);
   const [success, setSuccess] = useState<SuccessState>({ show: false, message: '' });
   const [validatedFields, setValidatedFields] = useState<Set<string>>(new Set());
-  
+
   // State for date editing
   const [isEditingDates, setIsEditingDates] = useState(false);
   const [dateData, setDateData] = useState({
@@ -244,21 +238,21 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
   const [dateErrors, setDateErrors] = useState<{lease_start?: string; lease_end?: string}>({});
   const [isUpdatingDates, setIsUpdatingDates] = useState(false);
   const [isFetchingDates, setIsFetchingDates] = useState(false);
-  
+
   // Helper function to format date for display
   const formatDateForDisplay = (date: string | null | undefined) => {
     if (!date) return "Not set";
-    
+
     try {
       const dateObj = new Date(date);
       if (isNaN(dateObj.getTime())) return "Invalid date";
-      
+
       return dateObj.toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'long',
         day: 'numeric'
       });
-    } catch (error) {
+    } catch {
       return "Invalid date";
     }
   };
@@ -266,36 +260,30 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
   // Helper function to format date for input (YYYY-MM-DD)
   const formatDateForInput = (date: string | null | undefined) => {
     if (!date) return "";
-    
-    console.log('Formatting date for input:', date, 'Type:', typeof date);
-    
+
+
     // If it's already in YYYY-MM-DD format, return as is
     if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      console.log('Date is already in YYYY-MM-DD format:', date);
       return date;
     }
-    
+
     // Handle ISO strings and other date formats by splitting at 'T'
     // This is more reliable than creating Date objects
     if (typeof date === 'string' && date.includes('T')) {
       const formatted = date.split('T')[0];
-      console.log('Formatted ISO date:', formatted);
       return formatted;
     }
-    
+
     // Fallback: try to create Date object and format
     try {
       const dateObj = new Date(date);
       if (isNaN(dateObj.getTime())) {
-        console.log('Invalid date object:', date);
         return "";
       }
-      
+
       const formatted = dateObj.toISOString().split('T')[0];
-      console.log('Formatted date via Date object:', formatted);
       return formatted;
-    } catch (error) {
-      console.log('Error formatting date:', error);
+    } catch {
       return "";
     }
   };
@@ -303,27 +291,22 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
   // Fetch fresh tenant data from API to prefill dates
   const fetchTenantData = async () => {
     try {
-      console.log('Fetching fresh tenant data from API...');
       const response = await fetch(`/api/tenants/${tenant.id}`);
-      
+
       if (response.ok) {
         const freshTenant = await response.json();
-        console.log('Fresh tenant data received:', freshTenant);
-        
+
         // Format dates for input fields (convert from API response to YYYY-MM-DD)
         const formattedData = {
           lease_start: freshTenant.lease_start ? formatDateForInput(freshTenant.lease_start) : "",
           lease_end: freshTenant.lease_end ? formatDateForInput(freshTenant.lease_end) : "",
         };
-        
-        console.log('Formatted date data:', formattedData);
+
         setDateData(formattedData);
       } else {
-        console.error('Failed to fetch tenant data:', response.status);
         setDateErrors({ lease_start: "Failed to load current dates" });
       }
-    } catch (error) {
-      console.error('Error fetching tenant data:', error);
+    } catch {
       setDateErrors({ lease_start: "Network error while loading dates" });
     }
   };
@@ -434,16 +417,16 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
   // Handle form field changes with real-time validation
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    
+
     // Update form data
     setFormData(prev => ({ ...prev, [name]: value }));
     setIsDirty(true);
-    
+
     // Hide success message when user starts editing
     if (success.show) {
       setSuccess({ show: false, message: '' });
     }
-    
+
     // Real-time validation
     const fieldError = validateField(name, value);
     setErrors(prev => ({
@@ -451,7 +434,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
       [name]: fieldError,
       general: undefined // Clear general errors when user makes changes
     }));
-    
+
     // Track validated fields
     if (!fieldError) {
       setValidatedFields(prev => new Set(prev).add(name));
@@ -467,7 +450,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Validate form
     const formErrors = validateForm();
     if (Object.keys(formErrors).length > 0) {
@@ -491,19 +474,17 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
         lease_end: tenant.lease_end || null,
       };
 
-      console.log("Form data being sent:", dataToSend);
 
       const response = await fetch(`/api/tenants/${tenant.id}`, {
         method: "PUT",
         headers: {
+          "X-Portfolio-Request": "1",
           "Content-Type": "application/json",
         },
         body: JSON.stringify(dataToSend),
       });
 
       const result = await response.json();
-      console.log("API response status:", response.status);
-      console.log("API response body:", result);
 
       if (!response.ok) {
         // Handle different types of errors
@@ -522,13 +503,12 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
       // Success - show success message and redirect after shorter delay
       setSuccess({ show: true, message: 'Tenant updated successfully! Redirecting...' });
       setIsDirty(false);
-      
+
       // Redirect after showing success message (shorter delay)
       setTimeout(() => {
         router.push(`/tenants/${tenant.id}`);
       }, 800);
-    } catch (error) {
-      console.error("Network error:", error);
+    } catch {
       setErrors({ general: "Network error. Please check your connection and try again." });
     } finally {
       setIsSubmitting(false);
@@ -549,7 +529,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
   // Date validation
   const validateDates = () => {
     const errors: {lease_start?: string; lease_end?: string} = {};
-    
+
     if (!dateData.lease_start) {
       errors.lease_start = "Lease start date is required";
     } else {
@@ -558,18 +538,18 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
         errors.lease_start = "Please enter a valid start date";
       }
     }
-    
+
     if (dateData.lease_end) {
       const endDate = new Date(dateData.lease_end);
       const startDate = new Date(dateData.lease_start);
-      
+
       if (isNaN(endDate.getTime())) {
         errors.lease_end = "Please enter a valid end date";
       } else if (!isNaN(startDate.getTime()) && endDate <= startDate) {
         errors.lease_end = "Lease end date must be after start date";
       }
     }
-    
+
     return errors;
   };
 
@@ -577,7 +557,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setDateData(prev => ({ ...prev, [name]: value }));
-    
+
     // Clear errors for this field
     setDateErrors(prev => ({ ...prev, [name]: undefined }));
   };
@@ -610,6 +590,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
       const response = await fetch(`/api/tenants/${tenant.id}`, {
         method: "PATCH",
         headers: {
+          "X-Portfolio-Request": "1",
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
@@ -630,8 +611,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
         const result = await response.json();
         setDateErrors({ lease_start: result.error || "Failed to update dates" });
       }
-    } catch (error) {
-      console.error("Error updating dates:", error);
+    } catch {
       setDateErrors({ lease_start: "Network error. Please try again." });
     } finally {
       setIsUpdatingDates(false);
@@ -644,7 +624,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
         <Link href={`/tenants/${tenant.id}`} className="text-blue-500 hover:text-blue-700 underline mb-4 inline-block">
           ← Back to Tenant Details
         </Link>
-        
+
         <div className="bg-white p-8 rounded-lg shadow-lg">
           <div className="flex items-center justify-between mb-6">
             <h1 className="text-2xl font-bold text-gray-800">Edit Tenant</h1>
@@ -652,7 +632,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
               ID: #{tenant.id}
             </div>
           </div>
-          
+
           {/* Success Message */}
           {success.show && (
             <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-md">
@@ -668,7 +648,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
               </div>
             </div>
           )}
-          
+
           {/* Error Message */}
           {errors.general && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-md">
@@ -710,7 +690,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
                 </svg>
                 Basic Information
               </h3>
-              
+
               {/* Name Field */}
               <div className="mb-4">
                 <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
@@ -848,7 +828,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
                 </svg>
                 Financial Information
               </h3>
-              
+
               {/* Monthly Rent Field */}
               <div>
                 <label htmlFor="monthly_rent" className="block text-sm font-medium text-gray-700 mb-1">
@@ -919,7 +899,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
                   ) : isEditingDates ? 'Cancel Edit' : 'Edit Dates'}
                 </button>
               </div>
-              
+
               {!isEditingDates ? (
                 // Display Mode
                 <>
@@ -1035,7 +1015,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
                 </svg>
                 Tenancy Status
               </h3>
-              
+
               {/* Status Field */}
               <div>
                 <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
@@ -1118,7 +1098,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
                     </>
                   )}
                 </button>
-                
+
                 <button
                   type="button"
                   onClick={handleCancel}
@@ -1131,7 +1111,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
                   Cancel
                 </button>
               </div>
-              
+
               {/* Form Tips */}
               <div className="mt-4 text-sm text-gray-600">
                 <div className="flex items-start space-x-2">
@@ -1150,7 +1130,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
               </div>
             </div>
           </form>
-          
+
           {/* Dirty form warning */}
           {isDirty && (
             <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
@@ -1168,7 +1148,9 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
 export default EditTenantPage;
 
 // Fetch the tenant details for the edit page
-export async function getServerSideProps(context: GetServerSidePropsContext) {
+export async function getServerSideProps(context: import("next").GetServerSidePropsContext) {
+  const denied = await pageGuard(context);
+  if (denied) return denied;
   const { id } = context.params as { id: string };
 
   try {
@@ -1204,8 +1186,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
         tenant: serializedTenant,
       },
     };
-  } catch (error) {
-    console.error('Error fetching tenant:', error);
+  } catch {
     return {
       notFound: true,
     };

@@ -1,5 +1,18 @@
 # Property Management App
 
+## Portfolio access
+
+Run the app commands from `frontend/`. Set `PORTFOLIO_MANAGER_IDS` in
+`frontend/.env.local` and in the deployment's server environment to a comma-separated
+list of approved Supabase Auth user UUIDs. Restart the server after changes.
+An empty or missing list denies access. Each listed account can read and edit
+the same portfolio. Only add trusted managers. Removing an ID blocks future
+requests after restart.
+
+These checks cover Next.js routes. If Supabase exposes the underlying tables
+through its Data API, restrict direct client access separately using database
+permissions and row-level security.
+
 A full-stack property management application built with Next.js, Prisma, PostgreSQL, and Supabase. This application allows property managers to efficiently manage properties, tenants, payments, expenses, and financial records.
 
 > **Note**: This is the **first version (v1.0)** of the Property Management App, created as a personal project for a friend who needed a simple yet effective way to manage their rental properties. Future improvements and features will be added based on feedback and requirements.

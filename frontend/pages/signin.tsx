@@ -1,3 +1,5 @@
+import { protectedPage } from "@/lib/access";
+export const getServerSideProps = protectedPage;
 import Link from "next/link";
 
 const sections = [

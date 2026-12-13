@@ -18,7 +18,7 @@ export default function Home() {
     setError(null);
     try {
       const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (signInError) setError(signInError.message);
+      if (signInError) setError("Sign-in failed. Check your email and password.");
       else await router.push("/signin");
     } catch {
       setError("We couldn't sign you in. Please check your connection and try again.");
@@ -34,6 +34,7 @@ export default function Home() {
     <section className="auth-form-panel"><div className="auth-form">
       <p className="eyebrow">WELCOME BACK</p><h1>Make yourself at home.</h1><p>Sign in to your property management workspace.</p>
       <form onSubmit={handleSignIn} aria-busy={loading}>
+        {router.query.access === "denied" && <div className="form-error" role="alert">Portfolio access unavailable. Contact your administrator or use another account.</div>}
         {error && <div className="form-error" role="alert" id="signin-error">{error}</div>}
         <label htmlFor="email">Email address</label><input id="email" name="email" type="email" autoComplete="username" placeholder="you@example.com" value={email} onChange={event => setEmail(event.target.value)} aria-describedby={error ? "signin-error" : undefined} required />
         <label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} required />

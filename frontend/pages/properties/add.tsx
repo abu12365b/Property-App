@@ -1,3 +1,5 @@
+import { protectedPage } from "@/lib/access";
+export const getServerSideProps = protectedPage;
 // This page allows users to add new properties to the system
 // It's like a digital form for collecting property information
 
@@ -35,10 +37,10 @@ const AddPropertyPage = () => {
 
   // State to track loading status while form is being submitted
   const [isLoading, setIsLoading] = useState(false);
-  
+
   // State to track any error messages we need to show the user
   const [error, setError] = useState<string | null>(null);
-  
+
   // State to track success message
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -62,7 +64,6 @@ const AddPropertyPage = () => {
     // Extract the field name and value from the input that changed
     const { name, value } = e.target;
 
-    console.log(`📝 User changed ${name} to: ${value}`);
 
     // Clear any previous error when user starts typing
     if (error) {
@@ -78,7 +79,6 @@ const AddPropertyPage = () => {
 
   // Function to validate the form before submitting
   const validateForm = (): boolean => {
-    console.log("🔍 Validating form data...");
 
     // Check if required fields are filled
     const requiredFields: (keyof PropertyFormData)[] = [
@@ -106,7 +106,6 @@ const AddPropertyPage = () => {
       return false;
     }
 
-    console.log("✅ Form validation passed");
     return true;
   };
 
@@ -115,15 +114,13 @@ const AddPropertyPage = () => {
     // Prevent the page from reloading (default form behavior)
     e.preventDefault();
 
-    console.log("🚀 Starting form submission...");
-    
+
     // Clear any previous messages
     setError(null);
     setSuccessMessage(null);
 
     // Validate the form first
     if (!validateForm()) {
-      console.log("❌ Form validation failed");
       return; // Stop if validation fails
     }
 
@@ -139,45 +136,41 @@ const AddPropertyPage = () => {
         notes: formData.notes.trim() === "" ? null : formData.notes, // Convert empty notes to null
       };
 
-      console.log("📤 Sending data to API:", payload);
 
       // Send the data to our API endpoint
       const response = await fetch("/api/properties", {
         method: "POST",                             // We're creating new data
         headers: {
+          "X-Portfolio-Request": "1",
           "Content-Type": "application/json",       // Tell API we're sending JSON
         },
         body: JSON.stringify(payload),              // Convert JavaScript object to JSON string
       });
 
-      console.log("📥 API Response status:", response.status);
 
       // Check if the request was successful
       if (response.ok) {
         // Success! Parse the response data
-        const newProperty = await response.json();
-        console.log("✅ Property created successfully:", newProperty);
-        
+
+
         // Show success message
         setSuccessMessage("Property added successfully!");
-        
+
         // Wait a moment for user to see success message, then navigate
         setTimeout(() => {
           router.push("/properties"); // Go back to the property list page
         }, 1500);
-        
+
       } else {
         // Something went wrong, get the error details
         const errorData = await response.json();
-        console.error("❌ API Error:", errorData);
-        
+
         // Show user-friendly error message
         setError(errorData.error || "Failed to add property. Please try again.");
       }
 
-    } catch (err) {
+    } catch {
       // Handle network errors or other unexpected issues
-      console.error("💥 Network error:", err);
       setError("Network error. Please check your connection and try again.");
     } finally {
       // Always stop loading, regardless of success or failure
@@ -187,7 +180,6 @@ const AddPropertyPage = () => {
 
   // Function to handle when user clicks Cancel button
   const handleCancel = () => {
-    console.log("🔙 User cancelled, going back");
     router.back(); // Navigate to the previous page
   };
 
@@ -195,7 +187,7 @@ const AddPropertyPage = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-100 via-purple-100 to-pink-100 flex items-center justify-center p-4">
       <div className="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-2xl border border-gray-200">
-        
+
         {/* Page title with decorative emoji */}
         <div className="flex items-center gap-3 mb-6">
           <span className="text-3xl" role="img" aria-label="house">🏠</span>
@@ -220,7 +212,7 @@ const AddPropertyPage = () => {
 
         {/* The main form */}
         <form onSubmit={handleSubmit} className="space-y-4">
-          
+
           {/* Property Name Field */}
           <div>
             <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">

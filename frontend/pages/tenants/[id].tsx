@@ -1,4 +1,5 @@
-import { GetServerSidePropsContext } from "next";
+import { pageGuard } from "@/lib/access";
+
 import { PrismaClient } from "@prisma/client";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -64,6 +65,7 @@ const QuickStatusChange: React.FC<{
       const response = await fetch(`/api/tenants/${tenantId}/status`, {
         method: 'PATCH',
         headers: {
+          "X-Portfolio-Request": "1",
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -77,8 +79,7 @@ const QuickStatusChange: React.FC<{
         const errorData = await response.json();
         alert(`Failed to update tenant status: ${errorData.error || 'Please try again.'}`);
       }
-    } catch (error) {
-      console.error('Error updating tenant status:', error);
+    } catch {
       alert('Error updating tenant status. Please try again.');
     } finally {
       setIsUpdating(false);
@@ -134,6 +135,7 @@ const TenantDetailsPage: React.FC<{ tenant: Tenant | null }> = ({ tenant }) => {
     const response = await fetch(`/api/tenants/${tenant.id}`, {
       method: "PUT",
       headers: {
+        "X-Portfolio-Request": "1",
         "Content-Type": "application/json",
       },
       body: JSON.stringify(formData),
@@ -142,7 +144,6 @@ const TenantDetailsPage: React.FC<{ tenant: Tenant | null }> = ({ tenant }) => {
     if (response.ok) {
       router.reload(); // Reload the page to show updated details
     } else {
-      console.error("Failed to update tenant");
     }
   };
 
@@ -309,7 +310,9 @@ const TenantDetailsPage: React.FC<{ tenant: Tenant | null }> = ({ tenant }) => {
 export default TenantDetailsPage;
 
 // Fetch tenant details
-export async function getServerSideProps(context: GetServerSidePropsContext) {
+export async function getServerSideProps(context: import("next").GetServerSidePropsContext) {
+  const denied = await pageGuard(context);
+  if (denied) return denied;
   const { id } = context.params as { id: string }; // Explicitly type `params`
   const prisma = new PrismaClient();
 

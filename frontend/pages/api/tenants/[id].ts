@@ -1,3 +1,4 @@
+import { apiGuard } from "@/lib/access";
 import { NextApiRequest, NextApiResponse } from "next";
 import prisma from "../../../lib/prisma";
 
@@ -11,6 +12,7 @@ const TENANT_STATUSES = {
 } as const;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (!(await apiGuard(req, res))) return;
   const { id } = req.query;
 
   if (req.method === "GET") {
@@ -39,15 +41,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       };
 
       res.status(200).json(serializedTenant);
-    } catch (error) {
-      console.error("Error fetching tenant:", error);
+    } catch {
       res.status(500).json({ error: "Failed to fetch tenant" });
     }
   } else if (req.method === "PUT") {
     const tenantId = Number(id);
 
-    console.log("Request body:", req.body);
-    console.log("Tenant ID:", tenantId);
 
     // Validate the `id`
     if (isNaN(tenantId)) {
@@ -58,7 +57,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const requiredFields = ["name", "monthly_rent", "status"];
     for (const field of requiredFields) {
       if (!req.body[field] && req.body[field] !== 0) {
-        console.error(`Missing required field: ${field}`);
         return res.status(400).json({ error: `Missing required field: ${field}` });
       }
     }
@@ -94,7 +92,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     );
 
     if (invalidFields.length > 0) {
-      console.error(`Invalid fields: ${invalidFields.join(", ")}`);
       return res
         .status(400)
         .json({ error: `Invalid fields: ${invalidFields.join(", ")}` });
@@ -109,15 +106,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     };
 
     try {
-      console.log("Updating tenant with ID:", tenantId);
-      console.log("Data being updated:", data);
 
       const updatedTenant = await prisma.tenant.update({
         where: { id: tenantId },
         data,
       });
 
-      console.log("Updated tenant:", updatedTenant);
       res.status(200).json(updatedTenant);
     } catch (error: unknown) {
       // Type guard for Prisma errors (no `any`)
@@ -132,22 +126,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       if (error instanceof Error) {
         if (isPrismaError(error) && error.code === "P2025") {
-          console.error("Tenant not found:", error);
           res.status(404).json({ error: "Tenant not found" });
         } else {
-          console.error("Error updating tenant:", error);
           res.status(500).json({ error: "Failed to update tenant" });
         }
       } else {
-        console.error("Unknown error:", error);
         res.status(500).json({ error: "An unknown error occurred" });
       }
     }
   } else if (req.method === "PATCH") {
     const tenantId = Number(id);
 
-    console.log("PATCH Request body:", req.body);
-    console.log("Tenant ID:", tenantId);
 
     // Validate the `id`
     if (isNaN(tenantId)) {
@@ -174,7 +163,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     );
 
     if (invalidFields.length > 0) {
-      console.error(`Invalid fields: ${invalidFields.join(", ")}`);
       return res
         .status(400)
         .json({ error: `Invalid fields: ${invalidFields.join(", ")}` });
@@ -224,7 +212,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         if (isNaN(updateData.lease_start.getTime())) {
           return res.status(400).json({ error: "Invalid lease start date" });
         }
-      } catch (error) {
+      } catch {
         return res.status(400).json({ error: "Invalid lease start date format" });
       }
     }
@@ -236,12 +224,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           if (isNaN(updateData.lease_end.getTime())) {
             return res.status(400).json({ error: "Invalid lease end date" });
           }
-          
+
           // If both dates are being updated, validate end > start
           if (updateData.lease_start && updateData.lease_end <= updateData.lease_start) {
             return res.status(400).json({ error: "Lease end date must be after start date" });
           }
-        } catch (error) {
+        } catch {
           return res.status(400).json({ error: "Invalid lease end date format" });
         }
       } else {
@@ -260,15 +248,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     try {
-      console.log("PATCH: Updating tenant with ID:", tenantId);
-      console.log("PATCH: Data being updated:", updateData);
 
       const updatedTenant = await prisma.tenant.update({
         where: { id: tenantId },
         data: updateData,
       });
 
-      console.log("PATCH: Updated tenant:", updatedTenant);
       res.status(200).json(updatedTenant);
     } catch (error: unknown) {
       // Type guard for Prisma errors (no `any`)
@@ -283,14 +268,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       if (error instanceof Error) {
         if (isPrismaError(error) && error.code === "P2025") {
-          console.error("PATCH: Tenant not found:", error);
           res.status(404).json({ error: "Tenant not found" });
         } else {
-          console.error("PATCH: Error updating tenant:", error);
           res.status(500).json({ error: "Failed to update tenant" });
         }
       } else {
-        console.error("PATCH: Unknown error:", error);
         res.status(500).json({ error: "An unknown error occurred" });
       }
     }

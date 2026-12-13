@@ -1,3 +1,5 @@
+import { protectedPage } from "@/lib/access";
+export const getServerSideProps = protectedPage;
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import Select, { SingleValue, ActionMeta } from "react-select";
@@ -73,6 +75,7 @@ const AddTenantPage = () => {
     const response = await fetch("/api/tenants", {
       method: "POST",
       headers: {
+        "X-Portfolio-Request": "1",
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
@@ -81,8 +84,7 @@ const AddTenantPage = () => {
     if (response.ok) {
       router.push("/tenants");
     } else {
-      const error = await response.json();
-      console.error("Failed to add tenant:", error);
+      window.alert("Could not add tenant. Check the details and try again.");
     }
   };
 

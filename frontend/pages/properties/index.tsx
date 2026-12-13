@@ -1,3 +1,4 @@
+import { pageGuard } from "@/lib/access";
 import Link from "next/link";
 import { useState } from "react";
 import prisma from "../../lib/prisma";
@@ -18,7 +19,9 @@ export default function PropertiesPage({ properties }: { properties: Property[] 
   </main>;
 }
 
-export async function getServerSideProps() {
+export async function getServerSideProps(context: import("next").GetServerSidePropsContext) {
+  const denied = await pageGuard(context);
+  if (denied) return denied;
   const properties = await prisma.property.findMany({ select: { id: true, name: true, city: true, monthly_rent: true }, orderBy: { name: "asc" } });
   return { props: { properties } };
 }

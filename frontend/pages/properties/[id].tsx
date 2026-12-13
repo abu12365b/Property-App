@@ -5,7 +5,7 @@ import { pageGuard } from "@/lib/access";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
-import { PrismaClient } from "@prisma/client";
+import prisma from "@/lib/prisma";
 
 // This is what a property looks like (all its details)
 interface Property {
@@ -90,7 +90,6 @@ export async function getServerSideProps(context: import("next").GetServerSidePr
   const denied = await pageGuard(context);
   if (denied) return denied;
   const { id } = context.params as { id: string }; // Explicitly type `params`
-  const prisma = new PrismaClient();
 
   const property = await prisma.property.findUnique({
     where: { id: Number(id) },

@@ -1,6 +1,6 @@
 import { pageGuard } from "@/lib/access";
 import Link from "next/link";
-import { PrismaClient } from "@prisma/client";
+import prisma from "@/lib/prisma";
 import { useRouter } from "next/router";
 import { useState } from "react";
 
@@ -208,7 +208,6 @@ export default TenantsPage;
 export async function getServerSideProps(context: import("next").GetServerSidePropsContext) {
   const denied = await pageGuard(context);
   if (denied) return denied;
-  const prisma = new PrismaClient();
 
   // Fetch tenants with their phone number, status, and related property name
   const tenants = await prisma.tenant.findMany({

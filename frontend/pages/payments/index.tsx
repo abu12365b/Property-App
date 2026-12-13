@@ -1,6 +1,6 @@
 import { pageGuard } from "@/lib/access";
 import Link from "next/link";
-import { PrismaClient } from "@prisma/client";
+import prisma from "@/lib/prisma";
 
 // This is what a payment looks like (just the important stuff)
 interface Payment {
@@ -50,7 +50,6 @@ export default PaymentsPage;
 export async function getServerSideProps(context: import("next").GetServerSidePropsContext) {
   const denied = await pageGuard(context);
   if (denied) return denied;
-  const prisma = new PrismaClient();
 
   // Only get the important columns
   const payments = await prisma.payment.findMany({

@@ -1,6 +1,6 @@
 import { pageGuard } from "@/lib/access";
 import Link from "next/link";
-import { PrismaClient } from "@prisma/client";
+import prisma from "@/lib/prisma";
 
 // This is what a financial record looks like (just the important stuff)
 interface Financial {
@@ -50,7 +50,6 @@ export default FinancialsPage;
 export async function getServerSideProps(context: import("next").GetServerSidePropsContext) {
   const denied = await pageGuard(context);
   if (denied) return denied;
-  const prisma = new PrismaClient();
 
   // Only get the 3 important columns
   const financials = await prisma.financial.findMany({

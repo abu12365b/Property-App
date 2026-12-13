@@ -1,5 +1,5 @@
 import { pageGuard } from "@/lib/access";
-import { PrismaClient } from "@prisma/client";
+import prisma from "@/lib/prisma";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
@@ -52,7 +52,6 @@ export async function getServerSideProps(context: import("next").GetServerSidePr
   const denied = await pageGuard(context);
   if (denied) return denied;
   const { id } = context.params as { id: string }; // Explicitly type `params`
-  const prisma = new PrismaClient();
 
   const expense = await prisma.expense.findUnique({
     where: { id: Number(id) },

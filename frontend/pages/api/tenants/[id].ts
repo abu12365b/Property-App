@@ -181,7 +181,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     // Build update data object with only provided fields
-    const updateData: any = {};
+    const updateData: { name?: string; email?: string | null; phone?: string | null; monthly_rent?: number; lease_start?: Date; lease_end?: Date | null; status?: string } = {};
 
     // Validate and add each field if provided
     if (req.body.name !== undefined) {

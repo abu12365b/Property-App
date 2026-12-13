@@ -26,8 +26,6 @@ interface PropertyData {
   monthly_rent: number; // Monthly rent amount (required)
   status: string;       // Property status - occupied, vacant, etc. (required)
   notes?: string;       // Optional notes about the property
-  // Add index signature to allow string-based property access
-  [key: string]: any;   // This tells TypeScript that any string key is allowed
 }
 
 // Type for partial updates (when we don't need all fields)
@@ -42,8 +40,6 @@ interface PropertyUpdateData {
   monthly_rent?: number;
   status?: string;
   notes?: string;
-  // Add index signature for dynamic property access
-  [key: string]: any;
 }
 
 // Main handler function that decides what to do based on the HTTP method

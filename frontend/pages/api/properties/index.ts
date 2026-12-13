@@ -199,7 +199,7 @@ function isPrismaError(err: unknown): err is { code: string; message: string } {
     err !== null &&                      // Must not be null
     "code" in err &&                     // Must have a 'code' property
     "message" in err &&                  // Must have a 'message' property
-    typeof (err as any).code === "string" &&     // Code must be a string
-    typeof (err as any).message === "string"     // Message must be a string
+    typeof (err as { code?: unknown }).code === "string" &&     // Code must be a string
+    typeof (err as { message?: unknown }).message === "string"     // Message must be a string
   );
 }

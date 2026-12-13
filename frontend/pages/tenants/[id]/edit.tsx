@@ -938,7 +938,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
                     </div>
                   </div>
                   <div className="mt-3 p-3 bg-green-100 rounded text-sm text-green-700">
-                    📝 <strong>Note:</strong> Click "Edit Dates" to modify lease dates with database prefilling.
+                    📝 <strong>Note:</strong> Click &quot;Edit Dates&quot; to modify lease dates with database prefilling.
                   </div>
                 </>
               ) : (
@@ -1155,7 +1155,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
           {isDirty && (
             <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
               <p className="text-yellow-800 text-sm">
-                ⚠️ You have unsaved changes. Don't forget to save your changes before leaving this page.
+                ⚠️ You have unsaved changes. Don&apos;t forget to save your changes before leaving this page.
               </p>
             </div>
           )}

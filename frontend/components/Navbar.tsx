@@ -1,26 +1,15 @@
 import Link from "next/link";
+import { useRouter } from "next/router";
+
+const links = [["/signin", "Overview"], ["/properties", "Properties"], ["/tenants", "Tenants"], ["/payments", "Payments"], ["/expenses", "Expenses"], ["/financials", "Financials"]];
 
 export default function Navbar() {
-  return (
-    <nav className="bg-gray-800 text-white p-4 flex justify-between">
-      <h1 className="text-lg font-bold">Property App</h1>
-      <ul className="flex gap-4">
-        <li>
-          <Link href="/" className="hover:underline">
-            Home
-          </Link>
-        </li>
-        <li>
-          <Link href="/about" className="hover:underline">
-            About
-          </Link>
-        </li>
-        <li>
-          <Link href="/contact" className="hover:underline">
-            Contact
-          </Link>
-        </li>
-      </ul>
-    </nav>
-  );
+  const { pathname } = useRouter();
+  return <header className="app-header"><div className="header-inner">
+    <Link href="/signin" className="brand"><span className="brand-mark" aria-hidden="true">P</span>Property<span className="brand-light">Manager</span></Link>
+    <nav aria-label="Main navigation" className="main-nav">{links.map(([href, label]) => {
+      const active = pathname === href || pathname.startsWith(`${href}/`);
+      return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={active ? "nav-link active" : "nav-link"}>{label}</Link>;
+    })}</nav>
+  </div></header>;
 }

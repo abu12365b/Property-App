@@ -1,83 +1,45 @@
-// pages/index.tsx
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/router";
 import { useSupabaseClient } from "@supabase/auth-helpers-react";
 
 export default function Home() {
-  const supabase = useSupabaseClient(); // Initialize Supabase client
+  const supabase = useSupabaseClient();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSignIn = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError(null);
-
     try {
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (signInError) {
-        setError(signInError.message);
-      } else {
-        router.push("/signin"); // Redirect to the sign-in page after successful sign-in
-      }
-    } catch (err) {
-      console.error("Unexpected error during sign-in:", err);
-      setError("An unexpected error occurred. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (signInError) setError(signInError.message);
+      else await router.push("/signin");
+    } catch {
+      setError("We couldn't sign you in. Please check your connection and try again.");
+    } finally { setLoading(false); }
   };
 
-  return (
-    <main className="flex items-center justify-center min-h-screen bg-gray-100">
-      <div className="w-full max-w-md bg-white p-8 rounded-lg shadow-lg">
-        <h1 className="text-2xl font-bold mb-6 text-center">Sign In</h1>
-
-        {error && <p className="text-red-500 mb-4 text-center">{error}</p>}
-
-        <form onSubmit={handleSignIn} className="flex flex-col gap-4">
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="border px-4 py-2 rounded"
-            required
-          />
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="border px-4 py-2 rounded"
-            required
-          />
-
-          <button
-            type="submit"
-            className="bg-blue-500 text-white py-2 rounded hover:bg-blue-600 transition"
-            disabled={loading}
-          >
-            {loading ? "Signing in..." : "Sign In"}
-          </button>
-        </form>
-
-        <p className="mt-4 text-center text-gray-600">
-          Don&apos;t have an account?{" "}
-          <Link href="/signup" className="text-blue-500 hover:underline">
-            Sign up here
-          </Link>
-          .
-        </p>
-      </div>
-    </main>
-  );
+  return <main className="auth-shell">
+    <section className="auth-story" aria-label="Property Manager">
+      <div className="brand"><span className="brand-mark" aria-hidden="true">P</span>Property Manager</div>
+      <div><h2>Good properties.<br />Great relationships.<br />All together.</h2><p>A calmer way to manage your rental portfolio, from the first lease to the everyday details.</p></div>
+      <p>Your portfolio, in perspective.</p>
+    </section>
+    <section className="auth-form-panel"><div className="auth-form">
+      <p className="eyebrow">WELCOME BACK</p><h1>Make yourself at home.</h1><p>Sign in to your property management workspace.</p>
+      <form onSubmit={handleSignIn} aria-busy={loading}>
+        {error && <div className="form-error" role="alert" id="signin-error">{error}</div>}
+        <label htmlFor="email">Email address</label><input id="email" name="email" type="email" autoComplete="username" placeholder="you@example.com" value={email} onChange={event => setEmail(event.target.value)} aria-describedby={error ? "signin-error" : undefined} required />
+        <label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} required />
+        <button type="submit" className="button-primary" disabled={loading}>{loading ? "Signing in..." : "Sign in to your workspace"}</button>
+      </form>
+      <p style={{ marginTop: 24 }}>Need access? <Link href="/signup" style={{ color: "#245e51", textDecoration: "underline" }}>Account information</Link></p>
+    </div></section>
+  </main>;
 }

@@ -1,3 +1,4 @@
+import { grouped } from "@/lib/currency";
 import Link from "next/link";
 import type { GetServerSidePropsContext, InferGetServerSidePropsType } from "next";
 import { pageGuard } from "@/lib/access";
@@ -9,7 +10,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
   if (denied) return denied;
   const rows = await prisma.financial.findMany({
     orderBy: { category: "asc" },
-    select: { id: true, amount: true, category: true, recurring: true,
+    select: { currency: true, id: true, amount: true, category: true, recurring: true,
       property: { select: { id: true, name: true } } }
   });
   return { props: { rows } };
@@ -18,11 +19,11 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
 export default function Financials({ rows }: InferGetServerSidePropsType<typeof getServerSideProps>) {
   return <Directory title="Financials" action={<Link className="button-primary" href="/signin#analytics">View cash flow</Link>} rows={rows}
     placeholder="Search property, category or record"
-    search={r => [r.id, r.property.name, r.category, r.amount].join(" ")}
+    search={r => [r.currency, r.id, r.property.name, r.category, r.amount].join(" ")}
     filter={["frequencies", r => r.recurring ? "Recurring" : "One-time"]}
     summary={list => [
       ["Records", list.length],
-      ["Sum of listed amounts", money(list.reduce((sum, r) => sum + r.amount, 0))],
+      ["Sum of listed amounts", grouped(list, r => r.amount)],
       ["Recurring entries", list.filter(r => r.recurring).length]
     ]}
     columns={[
@@ -30,6 +31,6 @@ export default function Financials({ rows }: InferGetServerSidePropsType<typeof 
       ["Property", r => <Link href={"/properties/" + r.property.id}>{r.property.name}</Link>],
 
       ["Frequency", r => r.recurring ? "Recurring" : "One-time"],
-      ["Amount", r => money(r.amount)]
+      ["Amount", r => money(r.amount, r.currency)]
     ]} />;
 }

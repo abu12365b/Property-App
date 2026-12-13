@@ -1,3 +1,4 @@
+import { grouped } from "@/lib/currency";
 import Link from "next/link";
 import type { GetServerSidePropsContext, InferGetServerSidePropsType } from "next";
 import { pageGuard } from "@/lib/access";
@@ -9,20 +10,20 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
   if (denied) return denied;
   const rows = await prisma.expense.findMany({
     orderBy: [{ date: "desc" }, { id: "desc" }],
-    select: { id: true, amount: true, date: true, description: true, category: true, recurring: true,
+    select: { currency: true, id: true, amount: true, date: true, description: true, category: true, recurring: true,
       property: { select: { id: true, name: true } } }
   });
   return { props: { rows: rows.map(r => ({ ...r, date: r.date.toISOString() })) } };
 }
 
 export default function Expenses({ rows }: InferGetServerSidePropsType<typeof getServerSideProps>) {
-  return <Directory title="Expenses" rows={rows}
+  return <Directory title="Expenses" action={<Link className="button-primary" href="/expenses/add">+ Record expense</Link>} rows={rows}
     placeholder="Search property, category or record"
-    search={r => [r.id, r.property.name, r.category, r.description, r.amount].join(" ")}
+    search={r => [r.currency ?? "unassigned", r.id, r.property.name, r.category, r.description, r.amount].join(" ")}
     filter={["frequencies", r => r.recurring ? "Recurring" : "One-time"]}
     summary={list => [
       ["Records", list.length],
-      ["Recorded expenses", money(list.reduce((sum, r) => sum + r.amount, 0))],
+      ["Recorded expenses", grouped(list, r => r.amount)],
       ["Recurring entries", list.filter(r => r.recurring).length]
     ]}
     columns={[
@@ -31,6 +32,6 @@ export default function Expenses({ rows }: InferGetServerSidePropsType<typeof ge
       ["Date", r => date(r.date)],
       ["Category", r => r.category],
       ["Frequency", r => r.recurring ? "Recurring" : "One-time"],
-      ["Amount", r => money(r.amount)]
+      ["Amount", r => money(r.amount, r.currency)]
     ]} />;
 }

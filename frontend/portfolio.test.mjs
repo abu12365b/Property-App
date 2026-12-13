@@ -1,4 +1,4 @@
-﻿// Run with node --experimental-strip-types --test portfolio.test.mjs
+// Run with node --experimental-strip-types --test portfolio.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { inventory, balance, shift } from "./lib/portfolio.ts";
@@ -29,5 +29,16 @@ test("roommates count once and named units persist after move-out", () => {
   const property = { units: [{ number: "A" }, { number: "B" }],
     tenants: [lease, { ...lease, unit_number: " a " }, { ...lease, status: "pending", unit_number: "B" }] };
   assert.deepEqual(inventory(property, "2026-11-30").used, ["A"]);
-  assert.deepEqual(inventory(property, "2026-12-01"), { numbers: ["A", "B"], used: [] });
+  assert.deepEqual(inventory(property, "2026-12-01"), { numbers: ["A", "B"], used: [], review: ["A"] });
+});
+
+import { grouped } from "./lib/currency.ts";
+test("currency totals stay separate and exclude unlabeled amounts", () => {
+  const rows = ["CAD","USD","XOF","XAF","GHS",null].map(currency => ({ currency, value: 100 }));
+  assert.deepEqual(grouped(rows, r => r.value).split(" · "), ["CAD 100.00","USD 100.00","XOF 100","XAF 100","GHS 100.00","1 unassigned"]);
+});
+test("normalize active labels without guessing misspelled statuses", () => {
+  const property = { units: [], tenants: [{ ...lease, status: "Active " }, { ...lease, status: "Actine", unit_number: "B" }] };
+  assert.deepEqual(inventory(property, "2026-10-01").used, ["A"]);
+  assert.deepEqual(inventory(property, "2026-10-01").review, ["B"]);
 });

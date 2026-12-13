@@ -1,3 +1,4 @@
+import { Currency } from "@/components/Currency";
 import Link from "next/link";
 import type { GetServerSidePropsContext, InferGetServerSidePropsType } from "next";
 import { pageGuard } from "@/lib/access";
@@ -18,11 +19,12 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
 
 export default function RecordDetails(r: InferGetServerSidePropsType<typeof getServerSideProps>) {
   return <Profile section="financials" title={r.category} subtitle={"Financials / Record #" + r.id}>
+    <Currency entity="financial" id={r.id} value={r.currency} />
     <Facts items={[
       ["Property", <Link key="related" href={"/properties/" + r.property.id}>{r.property.name}</Link>],
 
       ["Frequency", r.recurring ? "Recurring" : "One-time"],
-      ["Amount", money(r.amount)]
+      ["Amount", money(r.amount, r.currency)]
     ]} />
 
   </Profile>;

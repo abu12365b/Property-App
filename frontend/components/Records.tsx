@@ -1,9 +1,8 @@
-﻿import Link from "next/link";
+import { useRouter } from "next/router";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
-export const money = (value: number) => "$" + value.toLocaleString("en-US", {
-  minimumFractionDigits: 2, maximumFractionDigits: 2
-});
+export { money } from "@/lib/currency";
 export const date = (value: string) => new Date(value).toLocaleDateString("en-US", {
   month: "short", day: "numeric", year: "numeric", timeZone: "UTC"
 });
@@ -48,7 +47,9 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
 export function Profile({ section, title, subtitle, edit, children }: {
   section: string; title: string; subtitle: ReactNode; edit?: string; children: ReactNode
 }) {
+  const { query } = useRouter();
   return <main className="records">
+    {query.saved === "1" && <p className="saved-note" role="status">{section === "tenants" ? "Tenant added." : section === "expenses" ? "Expense saved." : "Payment saved."}</p>}
     <Link className="back" href={"/" + section}>&larr; {label(section)}</Link>
     <header className="page-heading">
       <div><h1>{title}</h1><div className="page-description">{subtitle}</div></div>
@@ -64,7 +65,8 @@ export function Directory<T extends { id: number }>({ title, rows, columns, sear
   filter: [string, (row: T) => string]; summary: (rows: T[]) => [string, ReactNode][];
   action?: ReactNode;
 }) {
-  const [query, setQuery] = useState("");
+  const router = useRouter();
+  const [query, setQuery] = useState(router.query.missing === "1" ? "unassigned" : "");
   const [choice, setChoice] = useState("");
   const [page, setPage] = useState(0);
   const [field, getValue] = filter;

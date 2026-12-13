@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+import { Currency } from "@/components/Currency";
+import { useState } from "react";
 import Link from "next/link";
 import type { GetServerSidePropsContext, InferGetServerSidePropsType } from "next";
 import { pageGuard } from "@/lib/access";
@@ -14,7 +15,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
     where: { id },
     include: {
       property: { select: { id: true, name: true } },
-      payments: { orderBy: { date: "desc" }, take: 5, select: { id: true, date: true, amount: true } }
+      payments: { orderBy: { date: "desc" }, take: 5, select: { id: true, date: true, currency: true, amount: true } }
     }
   });
   if (!row) return { notFound: true as const };
@@ -23,16 +24,18 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
 }
 
 export default function Tenant(t: InferGetServerSidePropsType<typeof getServerSideProps>) {
-  const [status, setStatus] = useState(t.status);
+  const [status, setStatus] = useState(t.status.trim().toLowerCase());
   return <Profile section="tenants" title={t.name} edit={"/tenants/" + t.id + "/edit"}
     subtitle={<><Link href={"/properties/" + t.property.id}>{t.property.name}</Link> · Unit {t.unit_number}</>}>
-    <Facts items={[["Monthly rent", money(t.monthly_rent)], ["Lease start", date(t.lease_start)],
+    <Currency entity="tenant" id={t.id} value={t.currency} />
+    <Facts items={[["Monthly rent", money(t.monthly_rent, t.currency)], ["Lease start", date(t.lease_start)],
       ["Lease end", t.lease_end ? date(t.lease_end) : "No end date"],
       ["Status", <Status key={t.id} id={t.id} name={t.name} value={status} onSave={setStatus} />]]} />
     <div className="profile-grid">
       <section><h2>Recent payments</h2>
+        <Link className="button-primary mb-4" href={"/payments/add?tenant=" + t.id}>Record payment</Link>
         {t.payments.map(p => <Link className="record-line" key={p.id} href={"/payments/" + p.id}>
-          <span>{date(p.date)}</span><strong>{money(p.amount)} &rarr;</strong>
+          <span>{date(p.date)}</span><strong>{money(p.amount, p.currency)} &rarr;</strong>
         </Link>)}
         {!t.payments.length && <p>No payments recorded.</p>}
       </section>

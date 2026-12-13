@@ -9,6 +9,7 @@ datasource db {
 }
 
 model Property {
+  currency String?
   units RentalUnit[]
   id           Int         @id @default(autoincrement())
   name         String
@@ -29,6 +30,7 @@ model Property {
 }
 
 model Tenant {
+  currency String?
   id           Int       @id @default(autoincrement())
   property_id  Int
   unit_number  String
@@ -44,6 +46,8 @@ model Tenant {
 }
 
 model Expense {
+  request_id String? @unique
+  currency String?
   id          Int      @id @default(autoincrement())
   property_id Int
   description String
@@ -56,6 +60,7 @@ model Expense {
 }
 
 model Payment {
+  currency String?
   allocation RentAllocation?
   id        Int      @id @default(autoincrement())
   tenant_id Int
@@ -66,6 +71,7 @@ model Payment {
 }
 
 model Financial {
+  currency String?
   id          Int      @id @default(autoincrement())
   property_id Int
   category    String

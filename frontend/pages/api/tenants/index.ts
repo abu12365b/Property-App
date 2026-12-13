@@ -1,3 +1,4 @@
+import { validCurrency, whole } from "@/lib/currency";
 import { unitKey, day, inventory, occupied } from "@/lib/portfolio";
 import { apiGuard } from "@/lib/access";
 import { NextApiRequest, NextApiResponse } from "next";
@@ -35,9 +36,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // Validate monthly rent
     const monthlyRent = parseFloat(data.monthly_rent);
-    if (isNaN(monthlyRent) || monthlyRent < 0 || monthlyRent > 1000000) {
+    if (!validCurrency(data.currency) || (whole(data.currency) && !Number.isInteger(monthlyRent)) || isNaN(monthlyRent) || monthlyRent < 0 || monthlyRent > 9999999999) {
       return res.status(400).json({ 
-        error: "Monthly rent must be a positive number between $0 and $1,000,000" 
+        error: "Check the currency and rent amount"
       });
     }
 
@@ -77,7 +78,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return tx.tenant.create({
         data: {
           property_id: Number(data.property_id), // Ensure property_id is a number
-          unit_number: number,
+          currency: data.currency, unit_number: number,
           name: data.name,
           email: data.email || null,
           phone: data.phone || null,

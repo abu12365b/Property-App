@@ -1,3 +1,4 @@
+import { Currency } from "@/components/Currency";
 import Entry from "@/components/Entry";
 import { day, inventory } from "@/lib/portfolio";
 import Link from "next/link";
@@ -27,13 +28,14 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
 export default function Property(p: InferGetServerSidePropsType<typeof getServerSideProps>) {
   return <Profile section="properties" title={p.name} edit={"/properties/" + p.id + "/edit"}
     subtitle={[p.address, p.city, p.postal_code, p.country].filter(Boolean).join(", ")}>
-    <Facts items={[["Monthly rent", money(p.monthly_rent)], ["Units", p.total_units],
+    <Currency entity="property" id={p.id} value={p.currency} />
+    <Facts items={[["Monthly rent", money(p.monthly_rent, p.currency)], ["Units", p.total_units],
       ["Property type", label(p.type)], ["Status", label(p.status)]]} />
     <section className="table-panel unit-list">
-      <h2>Units ? {p.inventory.used.length} occupied of {p.total_units}</h2>
+      <h2>Units &middot; {p.inventory.used.length} occupied of {p.total_units}</h2>
       {p.inventory.numbers.map(number => <div className="record-line" key={number}>
         <strong>Unit {number}</strong>
-        {p.inventory.used.includes(number) ? "Occupied" :
+        {p.inventory.used.includes(number) ? "Occupied" : p.inventory.review.includes(number) ? "Review lease or status" :
           <Link href={{ pathname: "/tenants/add", query: { property: p.id, unit: number } }}>Vacant ? Assign tenant &rarr;</Link>}
       </div>)}
       {p.total_units > p.inventory.numbers.length && <>
@@ -41,12 +43,13 @@ export default function Property(p: InferGetServerSidePropsType<typeof getServer
         <Entry kind="unit" id={p.id} />
       </>}
       {p.inventory.numbers.length > p.total_units && <p role="alert">Check unit labels and property capacity.</p>}
-      <Link href={"/signin?property=" + p.id + "#rent"}>View rent and cash flow &rarr;</Link>
+      <Link href={"/signin?property=" + p.id + "#rent"}>View rent and cash flow &rarr;</Link>{" "}
+      <Link className="button-secondary" href={"/expenses/add?property=" + p.id}>+ Record expense</Link>
     </section>
     <div className="profile-grid">
       <section><h2>Tenants</h2>
         {p.tenants.map(t => <Link className="record-line" key={t.id} href={"/tenants/" + t.id}>
-          <strong>{t.name}</strong><span>Unit {t.unit_number} · {label(t.status)} &rarr;</span>
+          <strong>{t.name}</strong><span>Unit {t.unit_number} · {label(t.status.trim().toLowerCase())} &rarr;</span>
         </Link>)}
         {!p.tenants.length && <p>No tenants assigned.</p>}
         <Link className="button-secondary mt-5" href={"/tenants/add?property=" + p.id}>+ Add tenant</Link>

@@ -136,3 +136,54 @@ a { text-decoration: none; }
   .portfolio .profile-grid section { padding: 14px; }
   .cash-chart { gap: 2px; }
 }
+
+.expense-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:20px; padding:26px; max-width:840px; align-items:center; }
+.expense-form label, .currency-field { color:#345349; font-size:14px; }
+.expense-form :is(select,textarea,input:not([type=checkbox])), .currency-field select { display:block; padding:10px; width:100%; margin-top:6px; border:1px solid #c3d4cc; background:white; border-radius:7px; }
+.currency-field { display:block; max-width:310px; margin-bottom:18px; }
+.records td .currency-field { max-width:155px; margin:6px 0 0; font-size:12px; }
+.expense-form button, .expense-form [role=alert] { grid-column:1/-1; }
+.expense-form [role=alert] { color:#993815; }
+.review-note { padding:16px; background:#fff3d9; color:#68480b; border-radius:10px; margin-bottom:20px; }
+.portfolio .page-heading { flex-wrap:wrap; }
+.portfolio .page-heading .record-tools { padding:0; }
+
+.task-page { max-width: 810px; margin: auto; }
+.task-panel { border: 1px solid #dfe7e2; border-radius: 14px; padding: clamp(18px,4vw,34px); background: white; }
+.task-panel label, .expense-form label, .portfolio .record-tools label { display:block; color:#26483e; font-weight:600; font-size:14px; min-width:0; }
+.task-panel > label { margin-bottom:10px; }
+.task-panel fieldset, .task-panel .entry-form { display:grid; gap:20px; grid-template-columns: repeat(2,minmax(0,1fr)); margin-bottom:24px; }
+.task-panel legend { padding:0 0 14px; font:23px Georgia,serif; }
+.task-panel fieldset + fieldset { border-top:1px solid #dfe7e2; padding-top:12px; }
+.task-panel fieldset label:first-of-type, .task-panel .entry-form > button, .task-panel [role=alert] { grid-column:1/-1; }
+.task-panel label input, .task-panel label select, .portfolio .record-tools label :is(input,select) {
+  display:block; width:100%; min-width:0; margin-top:7px; min-height:46px; padding:10px;
+  background:white; border:1px solid #bdcec6; border-radius:8px; font-weight:400; color:#192d31; font-size:16px;
+}
+.task-actions, .review-links { display:flex; flex-wrap:wrap; gap:10px; }
+.review-links { margin-top:8px; gap:18px; }
+.review-links a { text-decoration:underline; text-underline-offset:3px; }
+.saved-note, .task-hint { background:#e5f2e9; color:#215442; margin:20px 0; padding:16px; border-radius:10px; line-height:1.6; }
+.task-panel [role=alert] { color:#962d1e; }
+.portfolio .page-heading .record-tools { width:100%; display:grid; grid-template-columns:1fr 1fr 1.4fr auto; align-items:end; }
+.portfolio .page-heading .record-tools button { color:white; background:#245e51; min-height:46px; }
+.portfolio .section-heading h2 { margin:0; }
+.portfolio .section-heading .button-primary { color:white; }
+@media(max-width:1000px) {
+  .main-nav { flex-wrap:wrap; overflow:visible; }
+  .portfolio .page-heading .record-tools { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .nav-link { min-height:44px; }
+}
+@media(max-width:640px) {
+  .task-panel fieldset, .task-panel .entry-form, .portfolio .page-heading .record-tools { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .task-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+  .task-actions > a, .task-actions > button { white-space:normal; padding:12px 6px; text-align:center; min-height:46px; }
+  .portfolio .section-heading { align-items:start; flex-direction:column; }
+  .main-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; text-align:center; }
+  .header-inner { position:relative; }
+  .main-nav button { position:absolute; right:18px; top:18px; }
+  .nav-link { padding:12px 3px; }
+  .expense-form { grid-template-columns:minmax(0,1fr); padding:18px; }
+  .expense-form :is(input,textarea,select) { font-size:16px; }
+  .app-content { padding:24px 16px; }
+}

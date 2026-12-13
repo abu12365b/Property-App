@@ -362,7 +362,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
       newErrors.monthly_rent = "Monthly rent is required";
     } else if (rent <= 0) {
       newErrors.monthly_rent = "Monthly rent must be greater than 0";
-    } else if (rent > 1000000) {
+    } else if (rent > 9999999999) {
       newErrors.monthly_rent = "Monthly rent seems too high";
     }
 
@@ -401,7 +401,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
         const rent = parseFloat(value);
         if (!value || isNaN(rent)) return "Monthly rent is required";
         if (rent <= 0) return "Monthly rent must be greater than 0";
-        if (rent > 1000000) return "Monthly rent seems too high";
+        if (rent > 9999999999) return "Monthly rent seems too high";
         return null;
       case 'status':
         if (!value) return "Status is required";
@@ -835,7 +835,7 @@ const EditTenantPage: React.FC<{ tenant: Tenant }> = ({ tenant }) => {
                   Monthly Rent <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-2 text-gray-500 font-semibold">$</span>
+
                   <input
                     type="number"
                     id="monthly_rent"

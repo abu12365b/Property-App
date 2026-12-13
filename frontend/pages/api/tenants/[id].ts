@@ -71,9 +71,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // Validate monthly rent
     const monthlyRent = parseFloat(req.body.monthly_rent);
-    if (isNaN(monthlyRent) || monthlyRent < 0 || monthlyRent > 1000000) {
+    if (isNaN(monthlyRent) || monthlyRent < 0 || monthlyRent > 9999999999) {
       return res.status(400).json({ 
-        error: "Monthly rent must be a positive number between $0 and $1,000,000" 
+        error: "Check the currency and rent amount"
       });
     }
 
@@ -195,9 +195,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (req.body.monthly_rent !== undefined) {
       const monthlyRent = parseFloat(req.body.monthly_rent);
-      if (isNaN(monthlyRent) || monthlyRent < 0 || monthlyRent > 1000000) {
+      if (isNaN(monthlyRent) || monthlyRent < 0 || monthlyRent > 9999999999) {
         return res.status(400).json({ 
-          error: "Monthly rent must be a positive number between $0 and $1,000,000" 
+          error: "Check the currency and rent amount"
         });
       }
       updateData.monthly_rent = monthlyRent;
